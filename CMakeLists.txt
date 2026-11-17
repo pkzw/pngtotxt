@@ -5,8 +5,8 @@ cmake_minimum_required (VERSION 3.5)
 project(pngtotxt LANGUAGES C)
 
 # Version number of pngtotxt
-set(pngtotxt_VERSION_MAJOR 0)
-set(pngtotxt_VERSION_MINOR 9)
+set(pngtotxt_VERSION_MAJOR 1)
+set(pngtotxt_VERSION_MINOR 0)
 set(pngtotxt_VERSION_PATCH 0)
 
 option (ENABLE_BINRELOC "compile with binary relocation support" ON)
