@@ -9,5 +9,3 @@ target_include_directories(pngtotxt PRIVATE ${CMAKE_BINARY_DIR}/include ${CMAKE_
 target_link_libraries(pngtotxt PRIVATE ${Iconv_LIBRARIES} ${PNG_LIBRARIES})
 
 install(TARGETS pngtotxt RUNTIME DESTINATION bin)
-
-

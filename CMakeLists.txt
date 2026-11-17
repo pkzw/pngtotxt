@@ -34,3 +34,13 @@ if(NOT TARGET uninstall)
   add_custom_target(uninstall
     COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_BINARY_DIR}/cmake_uninstall.cmake)
 endif()
+
+enable_testing()
+if (WIN32)
+  add_test(NAME Basic   COMMAND ${CMAKE_BINARY_DIR}/src/pngtotxt.exe qrcode.png WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+  add_test(NAME Compare COMMAND bin/diff.cmd ${CMAKE_BINARY_DIR}/src/pngtotxt qrcode.png qrcode.txt WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+else (WIN32)
+  add_test(NAME Run           COMMAND ${CMAKE_BINARY_DIR}/src/pngtotxt qrcode.png WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+  add_test(NAME Compare-file  COMMAND bin/compare-file.sh  ${CMAKE_BINARY_DIR}/src/pngtotxt qrcode.png qrcode.txt WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+  add_test(NAME Compare-stdin COMMAND bin/compare-stdin.sh ${CMAKE_BINARY_DIR}/src/pngtotxt qrcode.png qrcode.txt WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+endif (WIN32)
