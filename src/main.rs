@@ -178,7 +178,7 @@ impl Args {
 }
 
 /// Open image file for input either from standard input or from file
-fn open_infile(ifn : &String) -> Result<Box<dyn io::Read>, Box<dyn std::error::Error>> {
+fn open_infile(ifn : &str) -> Result<Box<dyn io::Read>, Box<dyn std::error::Error>> {
     if ifn == "-" || ifn == "--stdin" {
         Ok(Box::new(io::stdin()))
     } else {
@@ -189,7 +189,7 @@ fn open_infile(ifn : &String) -> Result<Box<dyn io::Read>, Box<dyn std::error::E
 }
    
 /// Open text file for output either to standard output or to file optinional in append mode  
-fn open_outfile(ofn : &String, append : &bool) -> Result<Box<dyn io::Write>, Box<dyn std::error::Error>> {
+fn open_outfile(ofn : &str, append : &bool) -> Result<Box<dyn io::Write>, Box<dyn std::error::Error>> {
     if ofn == "-" || ofn == "stdout" {
         Ok(Box::new(io::stdout()))
     } else {
@@ -248,12 +248,93 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut outfile = open_outfile(&args.ofn, &args.append)?;
     
     let image = read_image(& mut infile, &args.format)?;                  
-    let text  = image_to_text(&image)?; 
+    let text  = image_to_text(&image)?;
     
-    write!(outfile, "{text}")?;    
+    outfile.write(&text.as_bytes())?;    
     
     Ok(())
 
 }
 
+#[cfg(test)]
+mod tests {
+        
+    #[test]
+    fn gcd() {
+        assert_eq!(super::gcd(0, 0), 0);
+        
+        assert_eq!(super::gcd(0, 1), 1);
+        assert_eq!(super::gcd(0, 15), 15);
+        
+        assert_eq!(super::gcd(1, 0), 1);
+        assert_eq!(super::gcd(15, 0), 15);
+
+        assert_eq!(super::gcd(1, 1), 1);
+        assert_eq!(super::gcd(15, 15), 15);
+        
+        assert_eq!(super::gcd(1, 3), 1);
+        assert_eq!(super::gcd(3, 1), 1);
+        
+        assert_eq!(super::gcd(15, 6), 3);
+        assert_eq!(super::gcd(6, 15), 3);        
+    }
+
+    const EMPTY : [u8; 108] = [
+                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+                  
+    const SCALE_4_3 : [u8; 108] = [
+                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                  0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0,
+                  0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0,
+                  0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0,
+                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+                  
+    const SCALE_2_1 : [u8; 108] = [
+                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                  0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0,
+                  0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0,
+                  0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0,
+                  0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0,
+                  0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0,
+                  0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0,
+                  0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0,
+                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];                  
+                  
+    #[test]
+    fn get_horizontal_scale() {
+        assert_eq!(super::get_horizontal_scale(&EMPTY.to_vec(), 12, 9), 0);
+        assert_eq!(super::get_horizontal_scale(&SCALE_4_3.to_vec(), 12, 9), 4);
+        assert_eq!(super::get_horizontal_scale(&SCALE_2_1.to_vec(), 12, 9), 2);
+    }
+    
+    #[test]
+    fn get_vertical_scale() {
+        assert_eq!(super::get_vertical_scale(&EMPTY.to_vec(), 12, 9), 0);
+        assert_eq!(super::get_vertical_scale(&SCALE_4_3.to_vec(), 12, 9), 3);
+        assert_eq!(super::get_vertical_scale(&SCALE_2_1.to_vec(), 12, 9), 1);
+    }
+    
+    #[test]
+    fn image_to_text() {
+        let mut infile = super::open_infile("qrcode.png").unwrap();
+        let image = super::read_image(& mut infile, &Some(image::ImageFormat::Png)).unwrap();
+        let text = super::image_to_text(&image).unwrap();
+        let mut text_ref = String::new();
+        super::open_infile("qrcode.txt").unwrap().read_to_string(& mut text_ref).unwrap();        
+        assert_eq!(text, text_ref);
+    }
+
+}
    
