@@ -1,0 +1,44 @@
+Append text to output file:
+  en: Append text to output file
+CONTENT_TYPE:
+  en: CONTENT_TYPE
+Display detailed help information:
+  en: Display detailed help information
+Display version information:
+  en: Display version information
+Hint:
+  en: Hint
+INPUT_FILE:
+  en: INPUT_FILE
+If QR codes are detected within the image, the QR codes are printed as text instead.:
+  en: If QR codes are detected within the image, the QR codes are printed as text instead.
+Input file does not have expected format:
+  en: Input file does not have expected format
+Maximum width for output (default is %{width}):
+  en: Maximum width for output (default is %{width})
+Not a valid number:
+  en: Not a valid number  
+OPTIONS:
+  en: OPTIONS
+OUTPUT_FILE:
+  en: OUTPUT_FILE
+Options:
+  en: Options
+Output file path (default is standard output):
+  en: Output file path (default is standard output)  
+This program converts an image to text using block graphic symbols.:
+  en: This program converts an image to text using block graphic symbols.
+Usage:
+  en: Usage
+Use option '%{option}' for program %{binary} to decode photo TANs to console output.:
+  en: Use option '%{option}' for program %{binary} to decode photo TANs to console output.
+_version: 2
+Path of the input file (required). Use '%{dash}' or '%{stdin}' to read from standard input.:
+  en: Path of the input file (required). Use '%{dash}' or '%{stdin}' to read from standard input.
+Path of the output file. Use '%{dash}', '%{stdout}', or omit the option to write to standard output.:
+  en: Path of the output file. Use '%{dash}', '%{stdout}', or omit the option to write to standard output.
+Required content-type or MIME type of the input file. If omitted the content-type is guessed from input.:
+  en: Required content-type or MIME type of the input file. If omitted the content-type is guessed from input.
+WIDTH:
+  en: WIDTH
+  

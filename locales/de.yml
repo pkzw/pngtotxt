@@ -1,0 +1,44 @@
+Append text to output file:
+  de: Text an die Ausgabedatei anhängen
+CONTENT_TYPE:
+  de: CONTENT_TYPE
+Display detailed help information:
+  de: Detaillierte Hilfeinformationen anzeigen
+Display version information:
+  de: Versionsinformationen anzeigen
+Hint:
+  de: Hinweis
+INPUT_FILE:
+  de: EINGABE_DATEI
+If QR codes are detected within the image, the QR codes are printed as text instead.:
+  de: Werden im Bild QR-Codes erkannt, werden diese stattdessen als Text ausgegeben.
+Input file does not have expected format:
+  de: Die Eingabedatei hat nicht das erwartete Format
+Maximum width for output (default is %{width}):
+  de: Maximale Breite für die Ausgabe (Standard ist %{width})
+Not a valid number:
+  de: Keine gültige Zahl  
+OPTIONS:
+  de: OPTIONEN
+OUTPUT_FILE:
+  de: AUSGABE_DATEI
+Options:
+  de: Optionen
+Output file path (default is standard output):
+  de: Pfad der Ausgabedatei (Standard ist die Standardausgabe)
+This program converts an image to text using block graphic symbols.:
+  de: Dieses Programm wandelt ein Bild mithilfe von Blockgrafiksymbolen in Text um.
+Usage:
+  de: Verwendung
+Use option '%{option}' for program %{binary} to decode photo TANs to console output.:
+  de: Verwenden Sie die Option '%{option}' für das Programm %{binary}, um Foto-TANs in die Konsolenausgabe zu dekodieren.
+_version: 2
+Path of the input file (required). Use '%{dash}' or '%{stdin}' to read from standard input.:
+  de: Pfad zur Eingabedatei (erforderlich). Verwenden Sie '%{dash}' oder '%{stdin}', um Daten aus der Standardeingabe zu lesen.
+Path of the output file. Use '%{dash}', '%{stdout}', or omit the option to write to standard output.:
+  de: Pfad der Ausgabedatei. Verwenden Sie '%{dash}', '%{stdout}' oder lassen Sie die Option weg, um in die Standardausgabe zu schreiben.
+Required content-type or MIME type of the input file. If omitted the content-type is guessed from input.:
+  de: Erforderlicher Content-Type oder MIME-Typ der Eingabedatei. Wird dieser nicht angegeben, wird der Content-Type anhand der Eingabe ermittelt.
+WIDTH:
+  de: BREITE  
+  

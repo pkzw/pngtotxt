@@ -1,7 +1,16 @@
 [package]
 name = "pngtotxt"
-version = "2.0.0-alpha1"
+version = "2.0.0-alpha2"
 edition = "2024"
 
+[package.metadata.i18n]
+available-locales = ["de", "en"]
+default-locale = "en"
+load-path = "locales"
+
 [dependencies]
-image = "0.25.10"
+gcd = "2.3.0"
+image = "0.25"
+rqrr = "0.11.0"
+rust-i18n = "4"
+sys-locale = "0.3.2"
