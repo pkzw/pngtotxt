@@ -4,7 +4,7 @@ version = "2.0.0-alpha2"
 edition = "2024"
 
 [package.metadata.i18n]
-available-locales = ["de", "en"]
+available-locales = ["de", "en", "ua"]
 default-locale = "en"
 load-path = "locales"
 

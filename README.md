@@ -27,9 +27,14 @@ https://github.com/pkzw/pngtotxt
 Dependencies
 ------------
 
-pngtotxt depends on
-- libiconv (see https://www.gnu.org/software/libiconv/) and
-- libpng (see http://www.libpng.org/pub/png/libpng.html).
+To build the executable Rust compiler version 1.88 or higher is required.
+Version 2 of pngtotxt has been reimplemented in Rust.
+It depends on the following crates:
+- gcd = "2.3.0"
+- image = "0.25"
+- rqrr = "0.11.0"
+- rust-i18n = "4"
+-. sys-locale = "0.3.2"
 
 Running
 -------
@@ -49,51 +54,53 @@ See program help for more information:
 
 ```sh
 $ pngtotxt --help
-Usage: pngtotxt [OPTIONS] [CTY] IFN
-This program converts a PNG image to text using block graphic symbols.
+This program converts an image to text using block graphic symbols.
+If QR codes are detected within the image, the QR codes are printed as text instead.
+
+Usage: pngtotxt [OPTIONS] [<CONTENT_TYPE>] <INPUT_FILE>
 
 Options:
-  -a, --append      Append text to output file
-  -h, --help        Display detailed help information
-  -o, --output=OFN  Output file name (default is standard output)
-  -v, --version     Display version information
+  -a, --append                  Append text to output file
+  -h, --help                    Display detailed help information
+  -o, --output <OUTPUT_FILE>    Output file path (default is standard output)
+  -v, --version                 Display version information
+  -w, --width <WIDTH>           Maximum width for output (default is 125)
 
-CTY is the content-type of the input file (Default is 'image/png').
-IFN is the name of the input file (required). Use '-' or 'stdin' to read from standard input.
-OFN is the name of the output file.
+<CONTENT_TYPE>   Required content-type or MIME type of the input file. If omitted the content-type is guessed from input.
+<INPUT_FILE>     Path of the input file (required). Use '-' or 'stdin' to read from standard input.
+<OUTPUT_FILE>    Path of the output file. Use '-', 'stdout', or omit the option to write to standard output.
+
+Hint:
+Use option '--opticaltan=pngtotxt' for program aqbanking-cli to decode photo TANs to console output.
 ```
 
 
 Internationalization
 --------------------
 
-The program is not yet internationalized and 
-thus available in English language only. 
-
+The program supports internationaliztion with rust-i18n.
+Currently, the program is localized to English, German, and Ukrainian language. 
 
 Building & Installing
 ---------------------
-
-pngtotxt uses CMake to handle the build process.
 
 The follwing example shows how to build the program on a Debian-based system:
 
 ```sh
 # Install prerequisites
 sudo apt update
-sudo apt install build-essential cmake git libpng-dev
+sudo apt install -t trixie-backports rust-all
 # Clone project from GitHub
 mkdir -p ~/git
 cd ~/git
 git clone https://github.com/pkzw/pngtotxt
-# Configure build
-mkdir -p ~/build/pngtotxt
-cd ~/build/pngtotxt
-cmake ~/git/pngtotxt
+cd ~/git/pngtotxt
 # Build project
-make
-# Install
-sudo make install
+cargo build
+# Run automatic tests
+cargo test
+# Install for own user
+cargo install --path . --root ~
 ```
 For building on Windows platform see [README.W32.md](README.W32.md)
 
@@ -105,7 +112,7 @@ pngtotxt has been tested to work with the following operating systems:
 - Windows    -- x86
 
 pngtotxt can probably be made to work on any platform for which the dependencies
-can be fulfilled and a C compiler is available, given sufficient expertise
+can be fulfilled and a Rust compiler is available, given sufficient expertise
 and effort.
 
 
