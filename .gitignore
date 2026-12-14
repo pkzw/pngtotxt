@@ -1,8 +1,8 @@
 /.cproject
 /.project
 /.settings/
-/target/
 
+/tests/rust_logo.svp
 
 # Added by cargo
 

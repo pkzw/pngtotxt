@@ -1,58 +1,54 @@
 # Build instructions for Windows
 
-
-Building pngtotxt on Windows is possible using MSYS2 building platform.  
+Building pngtotxt on Windows is possible using MSYS2 building platform.
 
 ## Prerequisites
 
-Install and update MSYS2 from [https://www.msys2.org](https://www.msys2.org). 
+### MSVC with Visual Studio
 
-From an MSYS2 command prompt install the following packages
+Install Visual Studio via the `WinGet` package manager (for details see [MSVC prerequisites](https://rust-lang.github.io/rustup/installation/windows-msvc.html#winget):
 
-```sh
-$ pacman -S --needed base-devel git mingw-w64-i686-gcc mingw-w64-i686-cmake 
+```
+winget install --id Microsoft.VisualStudio.2022.Community --source winget --force --override "--add Microsoft.VisualStudio.Component.VC.Tools.x86.x64 --add Microsoft.VisualStudio.Component.VC.Tools.ARM64 --add Microsoft.VisualStudio.Component.Windows11SDK.22621 --addProductLang En-us"
 ```
 
-for a 32-bit target architecture and
+You can replace “Community” with “BuildTools” in the above command if you already have a Visual Studio license.
 
-```sh
-$ pacman -S --needed base-devel git mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake
+### Rust
+
+Install Rust with WinGet:
+
 ```
- 
-for a 64-bit target architecture.
+winget install Rustlang.Rust.MSVC
+```
 
 ## Build instructions
 
-1. **Download, build, and install libpng**
+### Get sources from [Github](https://github.com/pkzw/pngtotxt)
 
-   You may download libpng sources from Sourceforge:	
+Download current version, unzip, and change to project directory:
 
-    ```sh
-    mkdir -p ~/build
-    cd ~/build
-    wget http://prdownloads.sourceforge.net/libpng/libpng-1.6.37.tar.gz
-    tar -xvf ~/build/libpng-1.6.37.tar.gz
-    cd ~/build/libpng-1.6.37
-    make -f scripts/makefile.msys
-    make -f scripts/makefile.msys install
-    ```
+```
+curl -L https://github.com/pkzw/pngtotxt/archive/refs/heads/master.zip -o pngtotxt.zip
+tar -xvf pngtotxt.zip
+cd .\pngtotxt-master
+```
 
-2. **Clone, configure, build, and install current project**
+### Build project
 
-   The following example will install the program to a staging directory in `~/destdir`. From there you may copy the installed artifacts to the final target directory (e.g. `C:\Program Files (x86)`).
+```
+cargo build
+```
 
-    ```sh
-    # Clone project from GitHub
-    mkdir -p ~/git
-    cd ~/git
-    git clone https://github.com/pkzw/pngtotxt
-    # Configure build
-    mkdir -p ~/build/pngtotxt
-    cd ~/build/pngtotxt
-    cmake ~/git/pngtotxt/
-    # Build project
-    make
-    # Install
-    mkdir -p ~/destdir
-    make DESTDIR=~/destdir install
-    ```
+### Run automatic tests
+
+```
+cargo test
+```
+
+### Install
+
+```
+cargo install --path .
+```
+

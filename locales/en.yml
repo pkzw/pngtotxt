@@ -14,10 +14,16 @@ If QR codes are detected within the image, the QR codes are printed as text inst
   en: If QR codes are detected within the image, the QR codes are printed as text instead.
 Input file does not have expected format:
   en: Input file does not have expected format
+Maximum text width. Images that are wider than this will be resized to this value:
+  en: Maximum text width. Images that are wider than this will be resized to this value
 Maximum width for output (default is %{width}):
   en: Maximum width for output (default is %{width})
 Not a valid number:
-  en: Not a valid number  
+  en: Not a valid number
+Not a valid threshold:
+  en: Not a valid threshold
+Not a valid width:
+  en: Not a valid width
 OPTIONS:
   en: OPTIONS
 OUTPUT_FILE:
@@ -25,14 +31,23 @@ OUTPUT_FILE:
 Options:
   en: Options
 Output file path (default is standard output):
-  en: Output file path (default is standard output)  
+  en: Output file path (default is standard output)
+Run in debug mode with additional tracing output to %{stderr}:
+  en: Run in debug mode with additional tracing output to %{stderr}
+Symbol %{symbol} not supported:
+  en: Symbol %{symbol} not supported
 This program converts an image to text using block graphic symbols.:
   en: This program converts an image to text using block graphic symbols.
+THRESHOLD:
+  en: THRESHOLD
+Threshold for white detection. (default is %{threshold}):
+  en: Threshold for white detection. (default is %{threshold})
+Threshold value. It must be in range from 0 to 255:
+  en: Threshold value. It must be in range from 0 to 255
 Usage:
   en: Usage
 Use option '%{option}' for program %{binary} to decode photo TANs to console output.:
   en: Use option '%{option}' for program %{binary} to decode photo TANs to console output.
-_version: 2
 Path of the input file (required). Use '%{dash}' or '%{stdin}' to read from standard input.:
   en: Path of the input file (required). Use '%{dash}' or '%{stdin}' to read from standard input.
 Path of the output file. Use '%{dash}', '%{stdout}', or omit the option to write to standard output.:
@@ -41,4 +56,4 @@ Required content-type or MIME type of the input file. If omitted the content-typ
   en: Required content-type or MIME type of the input file. If omitted the content-type is guessed from input.
 WIDTH:
   en: WIDTH
-  
+_version: 2  
