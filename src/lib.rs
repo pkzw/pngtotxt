@@ -43,7 +43,7 @@ const UTF8_BLOCK_ELEMENTS : [&[u8]; 4] = [
 
 /// Convert UTF-8 block graphic symbols into current code page
 fn set_block_elements() -> Vec<&'static str> {
-    UTF8_BLOCK_ELEMENTS.iter().map(|b| str::from_utf8(*b).expect(& t!("Symbol %{symbol} not supported", symbol = format!("{b:?}")))).collect()
+    UTF8_BLOCK_ELEMENTS.iter().map(|b| str::from_utf8(b).expect(& t!("Symbol %{symbol} not supported", symbol = format!("{b:?}")))).collect()
 }
 
 /// Block graphic symbols in current code page
@@ -209,7 +209,7 @@ struct Range {
 
 impl Range {
     fn new(start : u32, end : u32, step : u32) -> Range {
-        Range{start : start, end : end, step : step}
+        Range{start, end, step}
     }
     fn size(&self) -> u32 {
         self.end - self.start
@@ -242,7 +242,7 @@ fn get_horizontal_range(image : & DynamicImage) -> Range {
         range.step = 1;
     }
     if range.step > 1 {
-        range.start = range.start % range.step;
+        range.start %= range.step;
         range.end   = ((image.width() - range.start - 1) / range.step + 1) * range.step + range.start;
     } else {
         range.start = 0;
@@ -275,14 +275,14 @@ fn get_vertical_range(image : & DynamicImage) -> Range {
         }
     }
     if range.step > 1 {
-        range.start = range.start % range.step;
+        range.start %= range.step;
         range.end   = ((image.height() - range.start - 1) / range.step + 1) * range.step + range.start;
     } else  {
         range.start = 0;
         range.end   = image.height();
         range.step  = 1;
     }
-    return range;
+    range
 }
 
 /// Adjust horizontal and vertical ranges
@@ -393,7 +393,7 @@ pub fn image_to_text(image : DynamicImage, max_text_width : & u32, threshold : &
                         im
                       });
         let grids = img.detect_grids();
-        if grids.len() > 0 {
+        if !grids.is_empty() {
             //at least one grid found
             if * debug {
                 eprintln!("Found {0} QR code(s)", grids.len());
@@ -405,19 +405,19 @@ pub fn image_to_text(image : DynamicImage, max_text_width : & u32, threshold : &
                 if *debug {
                     eprintln!("Grid {0} has size {1}x{1}", i + 1, grid.size());
                 }
-                push_quiet_lines(& mut lines, & symbol(0), size);
+                push_quiet_lines(& mut lines, symbol(0), size);
                 for y in (0 .. size).step_by(2) {
                     let dy_range = if y + 1 < size {0 .. 2} else {0 .. 1};
                     let mut line = String::new();
                     line.push_str(&symbol(0).repeat(4));
                     for x in 0 .. size {
                         let ib = dy_range.clone().into_iter().fold(0, |sum, dy| sum + if grid.bit(y + dy, x) {dy + 1} else {0});
-                        line.push_str(&symbol(ib));
+                        line.push_str(symbol(ib));
                     }
                     line.push_str(&symbol(0).repeat(QUIET_AREA_WIDTH));
                     lines.push(line);
                 }
-                push_quiet_lines(& mut lines, & symbol(0), size);
+                push_quiet_lines(& mut lines, symbol(0), size);
             }
             return lines;
         }
@@ -454,7 +454,6 @@ pub fn image_to_text(image : DynamicImage, max_text_width : & u32, threshold : &
         height = new_height;
     }
 
-    let lines;
     if has_alpha {
         // image has alpha channel
         let mean_level = ((0 .. height)
@@ -478,14 +477,13 @@ pub fn image_to_text(image : DynamicImage, max_text_width : & u32, threshold : &
                            let alpha    = t[1] as u16;
                            ((alpha * fg_level + (WHITE as u16 - alpha) * bg_level) / WHITE as u16) < *threshold as u16
                         };
-        lines = image_to_text_by_pixel(& img, is_background);
+        image_to_text_by_pixel(& img, is_background)
     } else {
-        lines = image_to_text_by_pixel(
+        image_to_text_by_pixel(
                    & img,
                    |x, y| img.get_pixel(x, y).to_luma()[0] < *threshold
-               );
+               )
     }
-    return lines;
 }
 
 
@@ -539,7 +537,7 @@ mod tests {
         let mut lines : Vec<String> = Vec::new();
         for line in io::BufReader::new(infile).lines() {
             let line = line.expect("Reason");
-            eprintln!("{}", &line);
+            eprintln!("{}", line);
             lines.push(line.clone());
         }
         lines
@@ -670,8 +668,8 @@ mod tests {
                             "rust_logo_32x32.png", "rust_logo_318x318.png"] {
             let reffile_path = Path::new(infile_name).with_extension("txt");
             let reffile_name = reffile_path.to_str().unwrap();
-            let mut infile   = open_infile(& infile_name).expect(& format!("File '{}' does not exist", infile_name));
-            let mut reffile  = open_infile(& reffile_name).expect(& format!("Reference file '{}' does not exist", reffile_name));
+            let mut infile   = open_infile(infile_name).unwrap_or_else(|_| panic!("File '{}' does not exist", infile_name));
+            let mut reffile  = open_infile(reffile_name).unwrap_or_else(|_| panic!("Reference file '{}' does not exist", reffile_name));
             let lines_ref    = read_text(& mut reffile);
             //let mut text_ref = String::new();
             //reffile.read_to_string(& mut text_ref).expect(& format!("Read to string from {} failed", reffile_name));
