@@ -30,6 +30,8 @@ Home Page: [https://github.com/pkzw/pngtotxt](https://github.com/pkzw/pngtotxt)
 
 To build the executable Rust compiler version 1.89 or higher is required. Version 2 of pngtotxt has been reimplemented in Rust. It depends on the following crates:
 
+- clap = { version = "4.6.10", features = ["string"] }
+
 - gcd = "2.3.0"
 
 - image = "0.25"
