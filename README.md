@@ -28,7 +28,7 @@ Home Page: [https://github.com/pkzw/pngtotxt](https://github.com/pkzw/pngtotxt)
 
 ## Dependencies
 
-To build the executable Rust compiler version 1.88 or higher is required. Version 2 of pngtotxt has been reimplemented in Rust. It depends on the following crates:
+To build the executable Rust compiler version 1.89 or higher is required. Version 2 of pngtotxt has been reimplemented in Rust. It depends on the following crates:
 
 - gcd = "2.3.0"
 
@@ -42,7 +42,7 @@ To build the executable Rust compiler version 1.88 or higher is required. Versio
 
 ## Running
 
-The following example will convert a QR-Code in file [qrcode.png](file:///appdata/Share/git/pngtotxt/qrcode.png) to a text file [qrcode.txt](file:///appdata/Share/git/pngtotxt/qrcode.txt):
+The following example will convert a QR-Code in file [qrcode.png](./tests/qrcode.png) to a text file [qrcode.txt](./tests/qrcode.txt):
 
 ```
 $ pngtotxt qrcode.png > qrcode.txt
@@ -107,7 +107,7 @@ cargo test
 cargo install --path . --root ~
 ```
 
-For building on Windows platform see [README.W32.md](file:///appdata/Share/git/pngtotxt/README.W32.md)
+For building on Windows platform see [README.W32.md](./README.W32.md)
 
 ## Supported Platforms
 
