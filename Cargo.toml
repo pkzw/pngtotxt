@@ -1,6 +1,6 @@
 [package]
 name = "pngtotxt"
-version = "2.0.2"
+version = "2.0.3"
 edition = "2024"
 
 [package.metadata.i18n]
