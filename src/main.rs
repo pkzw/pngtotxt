@@ -9,15 +9,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let args = Args::parse();
 
-    let mut infile  = open_infile(& args.ifn)?;
-    let mut outfile = open_outfile(& args.ofn, & args.append)?;
+    let mut infile = open_infile(& args.ifn)?;
 
     let image = read_image(& mut infile, & args.format)?;
     let lines = image_to_text(image, & args.width, & args.threshold, & args.debug);
+
+    // open output file not before conversion has succeeded to keep existing content on errors
+    let mut outfile = open_outfile(& args.ofn, & args.append)?;
     for line in lines {
-        let bytes = line.as_bytes();
-        outfile.write(& bytes)?;
-        outfile.write(b"\n")?;
+        outfile.write_all(line.as_bytes())?;
+        outfile.write_all(b"\n")?;
     }
     Ok(())
 

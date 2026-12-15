@@ -56,4 +56,12 @@ Required content-type or MIME type of the input file. If omitted the content-typ
   en: Required content-type or MIME type of the input file. If omitted the content-type is guessed from input.
 WIDTH:
   en: WIDTH
+Missing input file:
+  en: Missing input file
+Missing value for option '%{option}':
+  en: Missing value for option '%{option}'
+Unexpected argument '%{argument}':
+  en: Unexpected argument '%{argument}'
+Unknown option '%{option}':
+  en: Unknown option '%{option}'
 _version: 2  

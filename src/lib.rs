@@ -3,7 +3,7 @@ use rqrr::{BitGrid, PreparedImage};
 use std::{env, io, fs, process};
 use std::io::{Cursor};
 use std::sync::LazyLock;
-use image::{ImageFormat, ImageReader, GenericImageView, DynamicImage, Pixel, imageops};
+use image::{ImageFormat, ImageReader, GenericImageView, DynamicImage, Pixel, RgbaImage, imageops};
 use rust_i18n::{i18n, t};
 
 i18n!();
@@ -11,6 +11,9 @@ i18n!();
 const MAX_TEXT_WIDTH   : u32   = 125; // version 25
 const QUIET_AREA_WIDTH : usize = 4;
 const WHITE_THRESHOLD  : u8    = 128;
+
+/// Exit code for invalid command line arguments
+const EXIT_USAGE : i32 = 2;
 
 const BLACK : u8 = 0;
 const WHITE : u8 = 255;
@@ -43,9 +46,9 @@ fn set_block_elements() -> Vec<&'static str> {
 /// Block graphic symbols in current code page
 static BLOCK_ELEMENTS : LazyLock<Vec<& str>> = LazyLock::new(set_block_elements);
 
-/// Print help information
-fn usage() {
-    let usage = format!("\
+/// Get help information
+fn usage() -> String {
+    format!("\
 {0}
 {1}
 
@@ -95,16 +98,20 @@ fn usage() {
     t!("Maximum text width. Images that are wider than this will be resized to this value"),
     t!("Hint"),
     t!("Use option '%{option}' for program %{binary} to decode photo TANs to console output.",
-        option = "\x1b[96;1m--opticaltan=\x1b[0;36mpngtotxt\x1b[0m", binary = "\x1b[96;1maqbanking-cli\x1b[0m"));
-    eprintln!("{usage}");
+        option = "\x1b[96;1m--opticaltan=\x1b[0;36mpngtotxt\x1b[0m", binary = "\x1b[96;1maqbanking-cli\x1b[0m"))
+}
+
+/// Print help information as requested by the user
+fn help() -> ! {
+    println!("{}", usage());
     process::exit(0);
 }
 
 /// Print version information
-fn version() {
+fn version() -> ! {
     let name    = env!("CARGO_PKG_NAME");
     let version = env!("CARGO_PKG_VERSION");
-    eprintln!("{name} {version}");
+    println!("{name} {version}");
     process::exit(0);
 }
 
@@ -121,58 +128,59 @@ pub struct Args {
 
 impl Args {
 
-    /// Parse command line arguments
+    /// Parse command line arguments, exit with code 2 if they are invalid
     pub fn parse() -> Args {
+        Args::parse_from(env::args().skip(1)).unwrap_or_else(|message| {
+            eprintln!("{}\n{message}", usage());
+            process::exit(EXIT_USAGE);
+        })
+    }
+
+    /// Parse the given arguments (without program name), returns an error message if they are invalid
+    fn parse_from(mut args : impl Iterator<Item = String>) -> Result<Args, String> {
         let mut append               = false;
         let mut debug                = false;
         let mut width                = MAX_TEXT_WIDTH;
         let mut threshold            = WHITE_THRESHOLD;
         let mut ifn : Option<String> = None;
         let mut ofn : Option<String> = None;
-        let mut args = env::args().skip(1);
         let mut format : Option<ImageFormat> = None;
-        loop {
-            let arg = args.next();
-            match arg.as_ref() {
-                Some(s) if s == "-a" || s == "--append"     => append = true,
-                Some(s) if s == "-d" || s == "--debug"      => debug = true,
-                Some(s) if s == "-h" || s == "--help"       => usage(),
-                Some(s) if s == "-v" || s == "--version"    => version(),
-                Some(s) if MIME_TYPES.contains(&s.as_str()) => format = ImageFormat::from_extension(&s[6 .. ]),
-                Some(s) if s == "-o" || s == "--output"     => { let arg = args.next();
-                                                              if arg.is_none() { break; }
-                                                              ofn = Some(arg.unwrap().clone()); },
-                Some(s) if s.starts_with("--output=") &&
-                           s.len() > 9                      => ofn = Some(s[9 .. ].to_string()),
-                Some(s) if s == "-t" || s == "--threshod"   => { let arg = args.next();
-                                                                 if arg.is_none() { break; }
-                                                                 threshold = u8::from_str_radix(&arg.unwrap(), 10).expect(&t!("Not a valid threshold")); },
-                Some(s) if s.starts_with("--threshold=") &&
-                           s.len() > 12                     => threshold = u8::from_str_radix(&s[12 .. ], 10).expect(&t!("Not a valid threshold")),
-                Some(s) if s == "-w" || s == "--width"      => { let arg = args.next();
-                                                                 if arg.is_none() { break; }
-                                                                 width = u32::from_str_radix(&arg.unwrap(), 10).expect(&t!("Not a valid width")); },
-                Some(s) if s.starts_with("--width=") &&
-                           s.len() > 8                      => width = u32::from_str_radix(&s[8 .. ], 10).expect(&t!("Not a valid width")),
-                Some(s) if s == "-"                         => ifn = Some(s.clone()),
-                Some(s) if s.starts_with("-")               => usage(),
-                Some(s) if ifn.is_none()                    => ifn = Some(s.clone()),
-                Some(_)                                     => usage(),
-                None                                        => break
+        while let Some(arg) = args.next() {
+            // split --option=value
+            let (option, mut value) = match arg.split_once('=') {
+                Some((o, v)) if ["--output", "--threshold", "--width"].contains(&o) => (o, Some(v.to_string())),
+                _                                                                   => (arg.as_str(), None)
+            };
+            let mut get_value = || value.take()
+                                        .or_else(|| args.next())
+                                        .filter(|v| !v.is_empty())
+                                        .ok_or_else(|| t!("Missing value for option '%{option}'", option = option).to_string());
+            match option {
+                "-a" | "--append"               => append = true,
+                "-d" | "--debug"                => debug = true,
+                "-h" | "--help"                 => help(),
+                "-v" | "--version"              => version(),
+                "-o" | "--output"               => ofn = Some(get_value()?),
+                "-t" | "--threshold"            => threshold = get_value()?.parse().map_err(|_| t!("Not a valid threshold").to_string())?,
+                "-w" | "--width"                => width = get_value()?.parse().ok().filter(|w| *w > 0)
+                                                                   .ok_or_else(|| t!("Not a valid width").to_string())?,
+                s if MIME_TYPES.contains(&s) && 
+                     ifn.is_none()              => format = ImageFormat::from_extension(&s[6 .. ]),
+                s if s.starts_with("-") &&
+                     s != "-"                   => return Err(t!("Unknown option '%{option}'", option = s).to_string()),
+                s if ifn.is_none()              => ifn = Some(s.to_string()),
+                s                               => return Err(t!("Unexpected argument '%{argument}'", argument = s).to_string())
             }
         }
-        if ifn.is_none() {
-            usage();
-        }
-        Args{
-            ifn       : ifn.unwrap(),
+        Ok(Args{
+            ifn       : ifn.ok_or_else(|| t!("Missing input file").to_string())?,
             ofn       : ofn.unwrap_or_else(|| "-".to_string()),
-            append    : append,
-            debug     : debug,
-            width     : width,
-            threshold : threshold,
-            format    : format
-        }
+            append,
+            debug,
+            width,
+            threshold,
+            format
+        })
     }
 }
 
@@ -266,19 +274,27 @@ fn get_vertical_range(image : & DynamicImage) -> Range {
 fn adjust_ranges(yrange : & mut Range, xrange: & mut Range, max_text_width : & u32) {
     // use common step size in both directions
     xrange.step = yrange.step.gcd(xrange.step);
-    let delta : u32;
-    if {delta = (xrange.end - xrange.start) / xrange.step; delta} > *max_text_width {
-        xrange.step = (delta + max_text_width - 1) / max_text_width;
-        yrange.step = xrange.step;
+    // the common step size may be smaller, so do not skip complete steps at the beginning
+    xrange.start %= xrange.step;
+    yrange.start %= xrange.step;
+    let max_text_width = (*max_text_width).max(1);
+    let text_width     = xrange.size() / xrange.step;
+    if text_width > max_text_width {
+        // keep a multiple of the detected step size
+        xrange.step *= text_width.div_ceil(max_text_width);
     }
-    xrange.end  = ((xrange.end - xrange.start) / xrange.step) * xrange.step;
     yrange.step = xrange.step;
-    yrange.end  = ((yrange.end - yrange.start) / yrange.step) * yrange.step;
+    for range in [xrange, yrange] {
+        // ignore incomplete steps at the end, unless nothing else would be left
+        if range.size() >= range.step {
+            range.end = range.start + (range.size() / range.step) * range.step;
+        }
+    }
 }
 
 /// Read image either from standard input or from file
 pub fn open_infile(ifn : &str) -> Result<Box<dyn io::Read>, Box<dyn std::error::Error>> {
-    if ifn == "-" || ifn == "--stdin" {
+    if ifn == "-" || ifn == "stdin" {
         Ok(Box::new(io::stdin()))
     } else {
         Ok(Box::new(fs::OpenOptions::new()
@@ -288,6 +304,7 @@ pub fn open_infile(ifn : &str) -> Result<Box<dyn io::Read>, Box<dyn std::error::
 }
 
 /// Write text either to standard output or to a file that can optionally be opened in append mode
+/// Without append mode the content of an existing file is replaced
 pub fn open_outfile(ofn : &str, append : &bool) -> Result<Box<dyn io::Write>, Box<dyn std::error::Error>> {
     if ofn == "-" || ofn == "stdout" {
         Ok(Box::new(io::stdout()))
@@ -295,6 +312,7 @@ pub fn open_outfile(ofn : &str, append : &bool) -> Result<Box<dyn io::Write>, Bo
         Ok(Box::new(fs::OpenOptions::new()
            .write(true)
            .append(*append)
+           .truncate(!*append)
            .create(true)
            .open(ofn)?))
     }
@@ -399,30 +417,30 @@ pub fn image_to_text(image : DynamicImage, max_text_width : & u32, threshold : &
     let mut yrange = get_vertical_range(&image);
     adjust_ranges(& mut yrange, & mut xrange, max_text_width);
 
+    let has_alpha = image.color().has_alpha();
     let mut img = image;
-    // crop image if some borders can be ignored
-    if yrange.size() < height || xrange.size() < width {
+    // Reduce each step to a single pixel, borders that can be ignored are cropped
+    if xrange.step > 1 {
+        // number of steps, without those that are completely outside of the image
+        let steps = |range : &Range, size : u32|
+                        (range.size() / range.step).min((size - range.start).div_ceil(range.step)).max(1);
+        let new_width  = steps(&xrange, width);
+        let new_height = steps(&yrange, height);
         if *debug {
-            eprintln!("Cropping image from {0}x{1} to {2}x{3}+{4}+{5}",
-                      width, height, xrange.size(), yrange.size(),
-                      xrange.start, yrange.start);
+            eprintln!("Resizing image from {0}x{1} to {2}x{3}, offset {4}+{5}, step size {6}",
+                      width, height, new_width, new_height, xrange.start, yrange.start, xrange.step);
         }
-        width  = xrange.size();
-        height = yrange.size();
-        img = img.crop_imm(xrange.start, yrange.start, width, height);
-    }
-    // Resize image if width exceeds MAX_TEXT_WIDTH
-    if xrange.step > 1 || yrange.step > 1 {
-        if *debug {
-            eprintln!("Resizing image from {0}x{1} to {2}x{3}", width, height, width / xrange.step, height / yrange.step);
-        }
-        width  /= xrange.step;
-        height /= yrange.step;
-        img = img.resize(width, height, imageops::FilterType::Nearest);
+        // Take the pixel in the middle of each step. The last step may be incomplete, use last pixel in this case.
+        let sample = |range : &Range, i : u32, size : u32|
+                         (range.start + i * range.step + range.step.min(range.size()) / 2).min(size - 1);
+        img = DynamicImage::ImageRgba8(RgbaImage::from_fn(new_width, new_height, |x, y|
+                  img.get_pixel(sample(&xrange, x, width), sample(&yrange, y, height))));
+        width  = new_width;
+        height = new_height;
     }
 
     let lines;
-    if img.has_alpha() {
+    if has_alpha {
         // image has alpha channel
         let mean_level = ((0 .. height)
                             .into_iter()
@@ -524,6 +542,107 @@ mod tests {
         assert_eq!(get_vertical_range(&vec_to_image(EMPTY.to_vec(),     12, 9)), Range::new(0,  9, 1));
         assert_eq!(get_vertical_range(&vec_to_image(SCALE_4_3.to_vec(), 12, 9)), Range::new(1, 10, 3));
         assert_eq!(get_vertical_range(&vec_to_image(SCALE_2_1.to_vec(), 12, 9)), Range::new(0,  9, 1));
+    }
+
+    fn parse(args : &[&str]) -> Result<Args, String> {
+        Args::parse_from(args.iter().map(|s| s.to_string()))
+    }
+
+    #[test]
+    fn test_parse_threshold_and_width() {
+        for args in [["-t", "100", "-w", "80"].as_slice(),
+                     ["--threshold", "100", "--width", "80"].as_slice(),
+                     ["--threshold=100", "--width=80"].as_slice()] {
+            let args = parse(&[args, ["in.png"].as_slice()].concat()).unwrap();
+            assert_eq!((args.threshold, args.width, args.ifn.as_str()), (100, 80, "in.png"));
+        }
+    }
+
+    #[test]
+    fn test_parse_output() {
+        assert_eq!(parse(&["in.png"]).unwrap().ofn, "-");
+        for args in [["-o", "a=b", "in.png"].as_slice(),
+                     ["--output", "a=b", "in.png"].as_slice(),
+                     ["--output=a=b", "in.png"].as_slice()] {
+            assert_eq!(parse(args).unwrap().ofn, "a=b");
+        }
+    }
+
+    #[test]
+    fn test_parse_invalid_arguments() {
+        for args in [[].as_slice(),
+                     ["in.png", "other.png"].as_slice(),
+                     ["--unknown", "in.png"].as_slice(),
+                     ["in.png", "-o"].as_slice(),
+                     ["in.png", "--output="].as_slice(),
+                     ["-t", "256", "in.png"].as_slice(),
+                     ["-t", "x", "in.png"].as_slice(),
+                     ["-w", "0", "in.png"].as_slice(),
+                     ["-w", "-1", "in.png"].as_slice()] {
+            assert!(parse(args).is_err(), "Arguments {args:?} should be rejected");
+        }
+    }
+
+    /// Image with a deterministic, irregular pattern of blocks with given size
+    fn pattern_image(width : u32, height : u32, block : u32, alpha : bool) -> DynamicImage {
+        let image = DynamicImage::ImageLuma8(GrayImage::from_fn(width, height, |x, y| {
+            let (x, y) = (x / block, y / block);
+            image::Luma([if (x * 7 + y * 13 + x * y) % 5 < 2 {WHITE} else {BLACK}])
+        }));
+        if alpha {DynamicImage::ImageLumaA8(image.to_luma_alpha8())} else {image}
+    }
+
+    #[test]
+    fn test_max_text_width() {
+        // (width, height, block size, max. text width) -> text width
+        for (width, height, block, max_width, expected) in [(1000, 1000, 2, 125, 125),
+                                                            (1000, 1000, 2, 500, 500),
+                                                            ( 600,  300, 3, 150, 100),
+                                                            (1000,  100, 1, 125, 125),
+                                                            (  20,   20, 1,   0,   1)] {
+            let lines = image_to_text(pattern_image(width, height, block, false), &max_width, &WHITE_THRESHOLD, &false);
+            assert!(lines.iter().all(|l| l.chars().count() == expected),
+                    "Image {width}x{height} with block size {block}: {} instead of {expected}", lines[0].chars().count());
+        }
+    }
+
+    /// Magnified images have to result in the same text as the original,
+    /// even if blocks at the borders are incomplete
+    #[test]
+    fn test_shifted_blocks() {
+        let to_text = |image| image_to_text(image, &MAX_TEXT_WIDTH, &WHITE_THRESHOLD, &false);
+        // (block width, block height, horizontal offset, vertical offset, remaining pixels of last column and row)
+        for (bw, bh, dx, dy, rest) in [(4, 4, 0, 0, 4), (4, 4, 1, 0, 4), (4, 4, 0, 3, 4), (4, 4, 3, 2, 4),
+                                       (4, 4, 0, 0, 1), (4, 4, 1, 3, 1), (5, 5, 2, 4, 2), (4, 2, 3, 1, 1)] {
+            let step   = if bw == bh {1} else {2}; // blocks are twice as wide as high
+            let (columns, rows) = (12u32, 10u32);
+            let color  = |x : u32, y : u32| if (x * 7 + y * 13 + x * y) % 5 < 2 {WHITE} else {BLACK};
+            let width  = dx + (columns - 1) * bw + rest;
+            let height = dy + (rows - 1) * bh + rest.min(bh);
+            for alpha in [false, true] {
+                // incomplete blocks at the left and upper border have the same color as their neighbours
+                let image = DynamicImage::ImageLuma8(GrayImage::from_fn(width, height, |x, y|
+                    image::Luma([color(x.saturating_sub(dx) / bw, y.saturating_sub(dy) / bh)])));
+                let image = if alpha {DynamicImage::ImageLumaA8(image.to_luma_alpha8())} else {image};
+                let shown_columns = (width - dx % (bw / step)).div_ceil(bw / step);
+                let skipped       = dx / (bw / step);
+                let expected = DynamicImage::ImageLuma8(GrayImage::from_fn(shown_columns, rows, |x, y|
+                    image::Luma([color(x.saturating_sub(skipped) / step, y)])));
+                assert_eq!(to_text(image), image_to_text_by_pixel(&expected, |x, y| expected.get_pixel(x, y)[0] < WHITE_THRESHOLD),
+                           "Blocks {bw}x{bh}, offset {dx}+{dy}, rest {rest}, alpha {alpha}");
+            }
+        }
+    }
+
+    #[test]
+    fn test_flat_image() {
+        // image is less high than a single step
+        for alpha in [false, true] {
+            let lines = image_to_text(pattern_image(1000, 3, 1, alpha), &MAX_TEXT_WIDTH, &WHITE_THRESHOLD, &false);
+            assert_eq!(lines.len(), 1);
+            assert_eq!(lines[0].chars().count(), 125);
+            assert!(lines[0].contains(BLOCK_ELEMENTS[0]) && lines[0].contains(BLOCK_ELEMENTS[1]), "Content is lost");
+        }
     }
 
     #[test]

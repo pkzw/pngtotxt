@@ -1,0 +1,67 @@
+Append text to output file:
+  uk: Додати текст до вихідного файлу
+CONTENT_TYPE:
+  uk: CТИП ВМІСТ
+Display detailed help information:
+  uk: Відобразити детальну довідкову інформацію
+Display version information:
+  uk: Відобразити інформацію про версію
+Hint:
+  uk: Підказка
+INPUT_FILE:
+  uk: ВХІДНИЙ_ФАЙЛ
+If QR codes are detected within the image, the QR codes are printed as text instead.:
+  uk: Якщо на зображенні виявлено QR-коди, вони друкуються у вигляді тексту.
+Input file does not have expected format:
+  uk: Вхідний файл не відповідає очікуваному формату
+Maximum text width. Images that are wider than this will be resized to this value:
+  uk: Максимальна ширина тексту. Зображення, ширина яких перевищує це значення, будуть змінені до цього розміру
+Maximum width for output (default is %{width}):
+  uk: Максимальна ширина виводу (за замовчуванням — %{width})
+Not a valid number:
+  uk: Неправильний номер
+Not a valid threshold:
+  uk: Неправильне значення порогу
+Not a valid width:
+  uk: Неправильне значення ширини
+OPTIONS:
+  uk: ПАРАМЕТРИ
+OUTPUT_FILE:
+  uk: ВИХІДНИЙ_ФАЙЛ
+Options:
+  uk: Параметри
+Output file path (default is standard output):
+  uk: Шлях до вихідного файлу (за замовчуванням — стандартний вивід)
+Path of the input file (required). Use '%{dash}' or '%{stdin}' to read from standard input.:
+  uk: Шлях до вхідного файлу (обов’язкове поле). Для зчитування даних зі стандартного вводу використовуйте '%{dash}' або '%{stdin}'.
+Path of the output file. Use '%{dash}', '%{stdout}', or omit the option to write to standard output.:
+  uk: Шлях до вихідного файлу. Використовуйте '%{dash}', '%{stdout}' або опустіть цей параметр, щоб вивести дані у стандартний вивід.
+Required content-type or MIME type of the input file. If omitted the content-type is guessed from input.:
+  uk: Необхідний тип вмісту або MIME-тип вхідного файлу. Якщо цей параметр не вказано, тип вмісту визначається на основі даних вхідного файлу.
+Run in debug mode with additional tracing output to %{stderr}:
+  uk: Запустити в режимі налагодження з додатковим виведенням трасування в %{stderr}
+Symbol %{symbol} not supported:
+  uk: Символ %{symbol} не підтримується
+This program converts an image to text using block graphic symbols.:
+  uk: Ця програма перетворює зображення на текст за допомогою блокових графічних символів.
+THRESHOLD:
+  uk: ПОРІГ
+Threshold for white detection. (default is %{threshold}):
+  uk: Поріг виявлення білого кольору. (за замовчуванням — %{threshold})
+Threshold value. It must be in range from 0 to 255:
+  uk: Порогове значення. Воно повинно знаходитися в діапазоні від 0 до 255
+Usage:
+  uk: Спосіб застосування
+Use option '%{option}' for program %{binary} to decode photo TANs to console output.:
+  uk: Використовуйте опцію '%{option}' для програми %{binary}, щоб декодувати фото-TAN-коди у вихідні дані консолі. Спосіб використання
+WIDTH:
+  uk: ШИРИНА
+Missing input file:
+  uk: Не вказано вхідний файл
+Missing value for option '%{option}':
+  uk: Відсутнє значення для параметра '%{option}'
+Unexpected argument '%{argument}':
+  uk: Неочікуваний аргумент '%{argument}'
+Unknown option '%{option}':
+  uk: Невідомий параметр '%{option}'
+_version: 2  

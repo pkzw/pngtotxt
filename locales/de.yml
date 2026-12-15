@@ -57,4 +57,12 @@ Required content-type or MIME type of the input file. If omitted the content-typ
   de: Erforderlicher Content-Type oder MIME-Typ der Eingabedatei. Wird dieser nicht angegeben, wird der Content-Type anhand der Eingabe ermittelt.
 WIDTH:
   de: BREITE
+Missing input file:
+  de: Eingabedatei fehlt
+Missing value for option '%{option}':
+  de: Wert für Option '%{option}' fehlt
+Unexpected argument '%{argument}':
+  de: Unerwartetes Argument '%{argument}'
+Unknown option '%{option}':
+  de: Unbekannte Option '%{option}'
 _version: 2  
