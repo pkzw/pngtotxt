@@ -5,6 +5,9 @@ use std::io::{Cursor};
 use std::sync::LazyLock;
 use image::{ImageFormat, ImageReader, GenericImageView, DynamicImage, Pixel, RgbaImage, imageops};
 use rust_i18n::{i18n, t};
+use clap::{Arg, ArgAction, Command, value_parser};
+use clap::builder::{NonEmptyStringValueParser, PossibleValuesParser};
+use clap::error::{ContextKind, ContextValue, ErrorKind};
 
 i18n!();
 
@@ -101,20 +104,6 @@ fn usage() -> String {
         option = "\x1b[96;1m--opticaltan=\x1b[0;36mpngtotxt\x1b[0m", binary = "\x1b[96;1maqbanking-cli\x1b[0m"))
 }
 
-/// Print help information as requested by the user
-fn help() -> ! {
-    println!("{}", usage());
-    process::exit(0);
-}
-
-/// Print version information
-fn version() -> ! {
-    let name    = env!("CARGO_PKG_NAME");
-    let version = env!("CARGO_PKG_VERSION");
-    println!("{name} {version}");
-    process::exit(0);
-}
-
 /// Supported command line arguments
 pub struct Args {
     pub ifn       : String,
@@ -136,52 +125,78 @@ impl Args {
         })
     }
 
+    /// Command line interface, help and version are printed by clap
+    fn command() -> Command {
+        let value = |name : &'static str| Arg::new(name).value_name(t!(name).to_string()).action(ArgAction::Set);
+        let flag  = |name : &'static str, short : char| Arg::new(name).short(short).long(name);
+        Command::new(env!("CARGO_PKG_NAME"))
+            .version(env!("CARGO_PKG_VERSION"))
+            .override_help(usage())
+            .disable_help_flag(true)
+            .disable_version_flag(true)
+            // the first positional argument CONTENT_TYPE is optional
+            .allow_missing_positional(true)
+            // last occurrence of an option wins
+            .args_override_self(true)
+            .arg(flag("append",  'a').action(ArgAction::SetTrue))
+            .arg(flag("debug",   'd').action(ArgAction::SetTrue))
+            .arg(flag("help",    'h').action(ArgAction::Help))
+            .arg(flag("version", 'v').action(ArgAction::Version))
+            .arg(value("OUTPUT_FILE").short('o').long("output")
+                     .value_parser(NonEmptyStringValueParser::new()))
+            .arg(value("THRESHOLD").short('t').long("threshold")
+                     .value_parser(value_parser!(u8)))
+            .arg(value("WIDTH").short('w').long("width")
+                     .value_parser(value_parser!(u32).range(1 ..)))
+            .arg(value("CONTENT_TYPE").index(1)
+                     .value_parser(PossibleValuesParser::new(MIME_TYPES)))
+            .arg(value("INPUT_FILE").index(2).required(true)
+                     .value_parser(NonEmptyStringValueParser::new()))
+    }
+
     /// Parse the given arguments (without program name), returns an error message if they are invalid
-    fn parse_from(mut args : impl Iterator<Item = String>) -> Result<Args, String> {
-        let mut append               = false;
-        let mut debug                = false;
-        let mut width                = MAX_TEXT_WIDTH;
-        let mut threshold            = WHITE_THRESHOLD;
-        let mut ifn : Option<String> = None;
-        let mut ofn : Option<String> = None;
-        let mut format : Option<ImageFormat> = None;
-        while let Some(arg) = args.next() {
-            // split --option=value
-            let (option, mut value) = match arg.split_once('=') {
-                Some((o, v)) if ["--output", "--threshold", "--width"].contains(&o) => (o, Some(v.to_string())),
-                _                                                                   => (arg.as_str(), None)
-            };
-            let mut get_value = || value.take()
-                                        .or_else(|| args.next())
-                                        .filter(|v| !v.is_empty())
-                                        .ok_or_else(|| t!("Missing value for option '%{option}'", option = option).to_string());
-            match option {
-                "-a" | "--append"               => append = true,
-                "-d" | "--debug"                => debug = true,
-                "-h" | "--help"                 => help(),
-                "-v" | "--version"              => version(),
-                "-o" | "--output"               => ofn = Some(get_value()?),
-                "-t" | "--threshold"            => threshold = get_value()?.parse().map_err(|_| t!("Not a valid threshold").to_string())?,
-                "-w" | "--width"                => width = get_value()?.parse().ok().filter(|w| *w > 0)
-                                                                   .ok_or_else(|| t!("Not a valid width").to_string())?,
-                s if MIME_TYPES.contains(&s) && 
-                     ifn.is_none()              => format = ImageFormat::from_extension(&s[6 .. ]),
-                s if s.starts_with("-") &&
-                     s != "-"                   => return Err(t!("Unknown option '%{option}'", option = s).to_string()),
-                s if ifn.is_none()              => ifn = Some(s.to_string()),
-                s                               => return Err(t!("Unexpected argument '%{argument}'", argument = s).to_string())
-            }
-        }
+    fn parse_from(args : impl Iterator<Item = String>) -> Result<Args, String> {
+        let matches = Args::command()
+                          .try_get_matches_from(std::iter::once(env!("CARGO_PKG_NAME").to_string()).chain(args))
+                          .map_err(|error| match error.kind() {
+                              ErrorKind::DisplayHelp | ErrorKind::DisplayVersion => error.exit(),
+                              _                                                  => error_message(&error)
+                          })?;
         Ok(Args{
-            ifn       : ifn.ok_or_else(|| t!("Missing input file").to_string())?,
-            ofn       : ofn.unwrap_or_else(|| "-".to_string()),
-            append,
-            debug,
-            width,
-            threshold,
-            format
+            ifn       : matches.get_one::<String>("INPUT_FILE").unwrap().clone(),
+            ofn       : matches.get_one::<String>("OUTPUT_FILE").cloned().unwrap_or_else(|| "-".to_string()),
+            append    : matches.get_flag("append"),
+            debug     : matches.get_flag("debug"),
+            width     : *matches.get_one("WIDTH").unwrap_or(&MAX_TEXT_WIDTH),
+            threshold : *matches.get_one("THRESHOLD").unwrap_or(&WHITE_THRESHOLD),
+            format    : matches.get_one::<String>("CONTENT_TYPE").and_then(|s| ImageFormat::from_extension(&s[6 .. ]))
         })
     }
+}
+
+/// Translated error message for an invalid command line, falls back to the message of clap
+fn error_message(error : &clap::Error) -> String {
+    let context = |kind| match error.get(kind) {
+        Some(ContextValue::String(s)) => s.clone(),
+        _                             => String::new()
+    };
+    // name of the argument without value name, e.g. "--output" instead of "--output <OUTPUT_FILE>"
+    let argument = context(ContextKind::InvalidArg).split(' ').next().unwrap_or_default().to_string();
+    let value    = context(ContextKind::InvalidValue);
+    match error.kind() {
+        ErrorKind::MissingRequiredArgument                     => t!("Missing input file"),
+        ErrorKind::UnknownArgument if argument.starts_with('-') &&
+                                      argument != "-"          => t!("Unknown option '%{option}'", option = argument),
+        ErrorKind::UnknownArgument                             => t!("Unexpected argument '%{argument}'", argument = argument),
+        ErrorKind::InvalidValue if value.is_empty()            => t!("Missing value for option '%{option}'", option = argument),
+        ErrorKind::InvalidValue | ErrorKind::ValueValidation   => match argument.as_str() {
+            "--threshold"                                      => t!("Not a valid threshold"),
+            "--width"                                          => t!("Not a valid width"),
+            a if *a == format!("[{}]", t!("CONTENT_TYPE"))     => t!("Not a supported content type '%{value}'", value = value),
+            _                                                  => error.kind().to_string().into()
+        },
+        _                                                      => error.render().to_string().trim_end().to_string().into()
+    }.to_string()
 }
 
 #[derive(Debug)]

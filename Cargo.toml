@@ -1,6 +1,6 @@
 [package]
 name = "pngtotxt"
-version = "2.0.1"
+version = "2.0.2"
 edition = "2024"
 
 [package.metadata.i18n]
@@ -9,6 +9,7 @@ default-locale = "en"
 load-path = "locales"
 
 [dependencies]
+clap = { version = "4.6.10", features = ["string"] }
 gcd = "2.3.0"
 image = "0.25"
 rqrr = "0.11.0"

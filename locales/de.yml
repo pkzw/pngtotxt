@@ -65,4 +65,6 @@ Unexpected argument '%{argument}':
   de: Unerwartetes Argument '%{argument}'
 Unknown option '%{option}':
   de: Unbekannte Option '%{option}'
+Not a supported content type '%{value}':
+  de: Nicht unterstützter Content-Type '%{value}'
 _version: 2  

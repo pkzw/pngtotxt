@@ -64,4 +64,6 @@ Unexpected argument '%{argument}':
   uk: Неочікуваний аргумент '%{argument}'
 Unknown option '%{option}':
   uk: Невідомий параметр '%{option}'
+Not a supported content type '%{value}':
+  uk: Непідтримуваний тип вмісту '%{value}'
 _version: 2  

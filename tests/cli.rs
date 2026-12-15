@@ -61,8 +61,9 @@ fn threshold_option() {
 fn invalid_arguments() {
     for (args, message) in [([].as_slice(),                  "Missing input file"),
                             (["--unknown"].as_slice(),       "Unknown option '--unknown'"),
-                            ([QRCODE, "-o"].as_slice(),      "Missing value for option '-o'"),
-                            ([QRCODE, "x"].as_slice(),       "Unexpected argument 'x'"),
+                            ([QRCODE, "-o"].as_slice(),      "Missing value for option '--output'"),
+                            ([QRCODE, "x"].as_slice(),       "Not a supported content type 'tests/qrcode.png'"),
+                            (["image/png", QRCODE, "x"].as_slice(), "Unexpected argument 'x'"),
                             (["-t", "300", QRCODE].as_slice(), "Not a valid threshold"),
                             (["-w", "0", QRCODE].as_slice(), "Not a valid width")] {
         let output = run(args);
