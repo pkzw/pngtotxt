@@ -9,7 +9,7 @@ const QRCODE : &str = "tests/qrcode.png";
 /// Command with English messages
 fn command(args : &[&str]) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_pngtotxt"));
-    command.args(args).env("LC_ALL", "en_US.UTF-8").stdin(Stdio::null());
+    command.args(args).env("LC_ALL", "en_US.UTF-8").env_remove("LANGUAGE").stdin(Stdio::null());
     command
 }
 
@@ -93,8 +93,6 @@ fn read_from_stdin() {
     }
 }
 
-// On other platforms the locale is not taken from the environment
-#[cfg(target_os = "linux")]
 #[test]
 fn localized_help() {
     for (locale, text) in [("en_US.UTF-8", "Usage"), ("de_DE.UTF-8", "Verwendung"), ("uk_UA.UTF-8", "Спосіб застосування")] {

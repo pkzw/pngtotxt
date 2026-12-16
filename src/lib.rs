@@ -104,6 +104,25 @@ fn usage() -> String {
         option = "\x1b[96;1m--opticaltan=\x1b[0;36mpngtotxt\x1b[0m", binary = "\x1b[96;1maqbanking-cli\x1b[0m"))
 }
 
+/// Locale from the environment variables LANGUAGE, LC_ALL, LC_MESSAGES, or LANG (in this order),
+/// otherwise the locale of the operating system.
+/// The environment variables are checked on all platforms, i.e. also on Windows
+pub fn user_locale() -> Option<String> {
+    locale_from_env(|name| env::var(name).ok()).or_else(sys_locale::get_locale)
+}
+
+/// Locale from environment variables in BCP 47 format, e.g. "de_DE.UTF-8" is returned as "de-DE"
+fn locale_from_env(var : impl Fn(&str) -> Option<String>) -> Option<String> {
+    ["LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"].iter()
+        .filter_map(|name| var(name))
+        // LANGUAGE may contain a list of locales
+        .flat_map(|value| value.split(':').map(str::to_string).collect::<Vec<_>>())
+        .map(|value| value.split(['.', '@']).next().unwrap_or_default().replace('_', "-"))
+        .find(|locale| !locale.is_empty())
+        // the POSIX locale means untranslated messages
+        .map(|locale| if locale == "C" || locale == "POSIX" {"en".to_string()} else {locale})
+}
+
 /// Supported command line arguments
 pub struct Args {
     pub ifn       : String,
@@ -645,6 +664,18 @@ mod tests {
                            "Blocks {bw}x{bh}, offset {dx}+{dy}, rest {rest}, alpha {alpha}");
             }
         }
+    }
+
+    #[test]
+    fn test_locale_from_env() {
+        let locale = |vars : &[(&str, &str)]| locale_from_env(|name|
+                         vars.iter().find(|(n, _)| *n == name).map(|(_, v)| v.to_string()));
+        assert_eq!(locale(&[]), None);
+        assert_eq!(locale(&[("LANG", "de_DE.UTF-8")]), Some("de-DE".to_string()));
+        assert_eq!(locale(&[("LANG", "de_DE.UTF-8"), ("LC_ALL", "uk_UA@euro")]), Some("uk-UA".to_string()));
+        assert_eq!(locale(&[("LANG", "de_DE.UTF-8"), ("LANGUAGE", "en_GB:de")]), Some("en-GB".to_string()));
+        assert_eq!(locale(&[("LANG", "de_DE.UTF-8"), ("LC_ALL", "C.UTF-8")]), Some("en".to_string()));
+        assert_eq!(locale(&[("LANG", "de_DE.UTF-8"), ("LC_ALL", "POSIX"), ("LANGUAGE", "")]), Some("en".to_string()));
     }
 
     #[test]

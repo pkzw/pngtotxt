@@ -1,11 +1,10 @@
 use rust_i18n::{locale, set_locale};
-use sys_locale::{get_locale};
-use pngtotxt::{Args, open_infile, open_outfile, read_image, image_to_text};
+use pngtotxt::{Args, user_locale, open_infile, open_outfile, read_image, image_to_text};
 
 /// Main routine
 fn main() -> Result<(), Box<dyn std::error::Error>> {
 
-    set_locale(& get_locale().unwrap_or(locale().to_string()));
+    set_locale(& user_locale().unwrap_or(locale().to_string()));
 
     let args = Args::parse();
 

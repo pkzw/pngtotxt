@@ -86,7 +86,15 @@ Use option '--opticaltan=pngtotxt' for program aqbanking-cli to decode photo TAN
 
 ## Internationalization
 
-The program supports internationaliztion with rust-i18n. Currently, the program is translated to English, German, and Ukrainian language.
+The program supports internationalization with rust-i18n. Currently, the program is translated to English, German, and Ukrainian language.
+
+The language is taken from the first of the environment variables `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, and `LANG` that is set, on all platforms including Windows. If none of them is set, the language of the operating system is used. The locale `C` or `POSIX` selects English. Unsupported languages fall back to English, too.
+
+Example to display the help in German:
+
+```
+$ LC_ALL=de_DE.UTF-8 pngtotxt --help
+```
 
 ## Building & Installing
 
